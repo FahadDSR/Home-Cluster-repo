@@ -1,0 +1,25 @@
+name: BuildKit Test
+on:
+  workflow_dispatch:
+
+jobs:
+  build-image:
+    runs-on: arc-runner-set
+    steps:
+      - name: Connect to BuildKit
+        run: |
+          docker buildx create --name kube --driver remote --use \
+            tcp://buildkitd.buildkit.svc.cluster.local:1234
+          docker buildx inspect --bootstrap
+
+      - name: Create test Dockerfile
+        run: |
+          mkdir -p demo
+          cat > demo/Dockerfile <<'EOF'
+          FROM alpine:3
+          RUN echo "Built by BuildKit on $(uname -m)" > /hello.txt
+          RUN cat /hello.txt
+          EOF
+
+      - name: Build image
+        run: docker buildx build --no-cache --progress=plain -t demo:test ./demo
